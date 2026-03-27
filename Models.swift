@@ -6,7 +6,7 @@ struct APIConfig {
     static let googleAPIKey = "replace"
 }
 
-// MARK: - Simple Forecast Model (for our UI)
+//simple forecast model (for our UI)
 struct DayForecast: Identifiable {
     let id = UUID()
     let dayName: String
@@ -45,10 +45,24 @@ struct GeocodingResponse: Codable {
 struct GeoResult: Codable {
     let formattedAddress: String?
     let geometry: Geometry?
+    let addressComponents: [AddressComponent]?
     
     enum CodingKeys: String, CodingKey {
         case formattedAddress = "formatted_address"
         case geometry
+        case addressComponents = "address_components"
+    }
+}
+
+struct AddressComponent: Codable {
+    let longName: String?
+    let shortName: String?
+    let types: [String]?
+    
+    enum CodingKeys: String, CodingKey {
+        case longName = "long_name"
+        case shortName = "short_name"
+        case types
     }
 }
 

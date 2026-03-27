@@ -1,6 +1,6 @@
 import SwiftUI
 import CoreLocation
- 
+
 struct ContentView: View {
     //state vars
     @State private var searchText = ""
@@ -69,7 +69,7 @@ struct ContentView: View {
             Text("Developed by Swati Sahu")
                 .font(.caption)
                 .fontWeight(.medium)
-            Text("PM Accelerator description")
+            Text("PM Accelerator")
                 .font(.caption2)
         }
         .foregroundColor(.gray)
@@ -306,7 +306,7 @@ struct ContentView: View {
                     .fontWeight(.semibold)
                     .foregroundColor(.gray)
                 
-                Text("The Product Manager Accelerator Program is designed to support PM professionals through every stage of their careers. From students looking for entry-level jobs to Directors looking to take on a leadership role, our program has helped over hundreds of students fulfill their career aspirations.")
+                Text("Our Product Manager Accelerator community are ambitious and committed. Through our program they have learnt, honed and developed new PM and leadership skills, giving them a strong foundation for their future endeavors.")
                     .font(.caption)
                     .foregroundColor(.gray)
                     .multilineTextAlignment(.center)
@@ -383,6 +383,10 @@ struct ContentView: View {
             case .success(let location):
                 Task {
                     do {
+                        let cityName = try await reverseGeocodeLocation(lat: location.latitude, lon: location.longitude)
+                        await MainActor.run {
+                            searchText = cityName
+                        }
                         try await fetchWeather(lat: location.latitude, lon: location.longitude)
                     } catch {
                         await MainActor.run {
@@ -396,6 +400,43 @@ struct ContentView: View {
                 isLoading = false
             }
         }
+    }
+    
+    //reverse geocode coordinates to get city name
+    func reverseGeocodeLocation(lat: Double, lon: Double) async throws -> String {
+        let apiKey = APIConfig.googleAPIKey
+        let urlString = "https://maps.googleapis.com/maps/api/geocode/json?latlng=\(lat),\(lon)&key=\(apiKey)"
+        
+        guard let url = URL(string: urlString) else {
+            throw WeatherError.invalidURL
+        }
+        
+        let (data, _) = try await URLSession.shared.data(from: url)
+        let response = try JSONDecoder().decode(GeocodingResponse.self, from: data)
+        
+        guard response.status == "OK",
+              let result = response.results?.first else {
+            return "Current Location"
+        }
+        
+        if let components = result.addressComponents {
+            for component in components {
+                if let types = component.types {
+                    if types.contains("locality") {
+                        return component.longName ?? "Current Location"
+                    }
+                }
+            }
+            for component in components {
+                if let types = component.types {
+                    if types.contains("administrative_area_level_2") {
+                        return component.longName ?? "Current Location"
+                    }
+                }
+            }
+        }
+        
+        return result.formattedAddress ?? "Current Location"
     }
     
     //convert address to coordinates
@@ -513,7 +554,7 @@ struct ContentView: View {
         return "Unknown"
     }
 }
- 
+
 //preview
 #Preview {
     ContentView()
