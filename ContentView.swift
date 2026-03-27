@@ -386,6 +386,7 @@ struct ContentView: View {
                         let cityName = try await reverseGeocodeLocation(lat: location.latitude, lon: location.longitude)
                         await MainActor.run {
                             searchText = cityName
+                            locationName = cityName
                         }
                         try await fetchWeather(lat: location.latitude, lon: location.longitude)
                     } catch {
